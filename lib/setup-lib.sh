@@ -157,4 +157,56 @@ need_registry() {   # the private registry on localhost:5001 (volume registry-da
   ok "private registry on localhost:5001"
 }
 
+need_portal_image() {   # the images of Module 12 (base/tomcat:11.0.30 and portal/portal:1.0), built and in the registry
+  local reg=localhost:5001 tmp
+  if podman image exists $reg/portal/portal:1.0 && podman image exists $reg/base/tomcat:11.0.30; then ok "image portal/portal:1.0"; return 0; fi
+  need_portal_war 1.0
+  say "building the portal image of Module 12 (about 20 seconds)"
+  tmp=$(mktemp -d); cp -r "$COURSE/m12/base" "$COURSE/m12/portal" "$tmp/"
+  cp "$DIST"/apache-tomcat-11.*.tar.gz "$tmp/base/apache-tomcat.tar.gz"
+  cp "$DIST"/jdbc/postgresql-*.jar "$tmp/portal/postgresql.jar"
+  cp "$WORK/app/portal/target/portal.war" "$tmp/portal/portal.war"
+  { podman build -q -t $reg/base/tomcat:11.0.30 "$tmp/base" && podman push -q $reg/base/tomcat:11.0.30 \
+    && podman build -q --format docker -t $reg/portal/portal:1.0 "$tmp/portal" && podman push -q $reg/portal/portal:1.0; } >/dev/null 2>&1 \
+    || fail "the portal image did not build: run 'lab start m12' and build it with the guide"
+  rm -rf "$tmp"; ok "image portal/portal:1.0 built"
+}
+
+need_db_secret() {   # the database password as the Podman secret portal-db-password
+  local pw; pw=$(db_password)
+  podman secret exists portal-db-password && podman secret rm portal-db-password >/dev/null
+  printf %s "$pw" | podman secret create portal-db-password - >/dev/null
+  ok "secret portal-db-password"
+}
+
+stack_gone() {   # everything that Day 4 starts: containers, networks and volumes named bank..., never portal-data
+  local n
+  systemctl --user stop bank-portal bank-db bank-network bank-data-volume 2>/dev/null || true
+  rm -f "$HOME"/.config/containers/systemd/bank* 2>/dev/null; systemctl --user daemon-reload
+  containers_gone web portal db bank-portal bank-db one two bank_web_1 bank_portal_1 bank_db_1
+  podman pod exists demo && podman pod rm -f -t 0 demo >/dev/null
+  for n in bank back front bank_default; do podman network exists $n && podman network rm -f $n >/dev/null; done
+  for n in bank-data bank-copy bank_data; do podman volume exists $n && podman volume rm $n >/dev/null; done
+  podman container exists portal-db && podman stop portal-db >/dev/null
+  ok "nothing left from an earlier try"
+}
+
+need_bank_db() {   # container 'db' on network 'bank' with volume bank-data and the portal's tables (as at the end of Module 14)
+  need_app; need_db_secret
+  podman network exists bank || podman network create bank >/dev/null
+  podman run -d --name db --network bank -v bank-data:/var/lib/postgresql/data \
+    -e POSTGRES_USER=portal -e POSTGRES_DB=portal --secret portal-db-password,type=env,target=POSTGRES_PASSWORD \
+    docker.io/library/postgres:16 >/dev/null
+  for _ in $(seq 120); do podman exec db pg_isready -q -h 127.0.0.1 -U portal && break; sleep 0.5; done
+  podman exec -i db psql -q -U portal < "$WORK/app/portal/sql/schema.sql" >/dev/null 2>&1 || fail "could not load the portal's tables"
+  ok "database 'db' on the network 'bank'"
+}
+
+need_trivy_db() {   # Trivy's two databases (about 3.4 GB); already on the VM, downloaded only if they are missing
+  if [ -s "$HOME/.cache/trivy/db/trivy.db" ] && [ -s "$HOME/.cache/trivy/java-db/trivy-java.db" ]; then ok "Trivy databases"; return 0; fi
+  say "downloading Trivy's databases (a few minutes)"
+  trivy image --quiet --download-db-only && trivy image --quiet --download-java-db-only || fail "Trivy's databases could not be downloaded"
+  ok "Trivy databases"
+}
+
 done_msg() { printf '  Done: you are at the start of %s.\n' "${1:-this module}"; }

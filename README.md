@@ -37,7 +37,18 @@ Slides as PDF: [M5](slides/m05-slides.pdf) · [M6](slides/m06-slides.pdf) · [M7
 
 Slides as PDF: [M9](slides/m09-slides.pdf) · [M10](slides/m10-slides.pdf) · [M11](slides/m11-slides.pdf) · [M12](slides/m12-slides.pdf)
 
-The guides for Days 4 and 5 are added here before each day.
+## Day 4: Run the whole stack
+
+| Module | Ticket | You do |
+|---|---|---|
+| [M13 · Container networking](m13/README.md) | LB-113 | portal and database find each other by name, behind two walls |
+| [M14 · Storage and data persistence](m14/README.md) | LB-114 | a named volume, a backup, and a restore that works |
+| [M15 · Compose, multi-container apps and Quadlet](m15/README.md) | LB-115 | the whole stack from one file, then as systemd services |
+| [M16 · Container security and image optimisation](m16/README.md) | LB-116 | scan, slim down and lock the portal's container |
+
+Slides as PDF: [M13](slides/m13-slides.pdf) · [M14](slides/m14-slides.pdf) · [M15](slides/m15-slides.pdf) · [M16](slides/m16-slides.pdf)
+
+The guides for Day 5 are added here before the day.
 
 ## How the guides work
 
