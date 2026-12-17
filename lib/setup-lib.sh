@@ -1,0 +1,126 @@
+# shellcheck shell=bash
+# setup-lib.sh - shared steps for the module catch-up scripts (mNN/setup.sh), run by 'lab start mNN'.
+# Each mNN/setup.sh sources this file and lists what its module starts from, for example:
+#
+#   . "$(dirname "$0")/../lib/setup-lib.sh"
+#   need_work m05            # your copy of the module files in ~/lab/work/m05
+#   need_portal_war          # ~/lab/work/app/portal/target/portal.war built
+#   tomcat_fresh             # /opt/tomcat/conf as installed, the portal deployed, Tomcat running
+#   need_db                  # PostgreSQL 16 container 'portal-db' with the portal's tables
+#   done_msg
+#
+# Rules: safe to run more than once; never deletes your work (anything replaced is saved under
+# ~/lab/work/saved/<time>/ first); no downloads (everything is on the VM); plain-words output.
+set -euo pipefail
+
+COURSE="${COURSE:-$HOME/lab/course}"
+WORK="$HOME/lab/work"
+TOMCAT=/opt/tomcat
+DIST=/opt/dist
+STAMP=$(date +%Y%m%d-%H%M%S)
+SAVED="$WORK/saved/$STAMP"
+DB_ENV="$HOME/.config/lab/portal-db.env"   # the lab database password (made on first use, only on this VM)
+
+say()  { printf '  %s\n' "$*"; }
+ok()   { printf '  OK    %s\n' "$*"; }
+fail() { printf '  FAIL  %s\n' "$*" >&2; exit 1; }
+
+save_copy() {   # save_copy <path>: keep a copy of something before it is replaced
+  [ -e "$1" ] || return 0
+  mkdir -p "$SAVED"
+  cp -a "$1" "$SAVED/" && say "saved your $(basename "$1") in ${SAVED/#$HOME/~}/"
+}
+
+need_work() {   # need_work mNN: copy the module's files to ~/lab/work/mNN (only files you don't have yet)
+  local m=$1
+  [ -d "$COURSE/$m" ] || fail "no $m in ~/lab/course: run 'lab update'"
+  mkdir -p "$WORK/$m"
+  cp -rn "$COURSE/$m/." "$WORK/$m/"
+  ok "module files in ~/lab/work/$m"
+}
+
+need_app() {    # your copy of the course app in ~/lab/work/app (only files you don't have yet)
+  mkdir -p "$WORK/app"
+  cp -rn "$COURSE/app/." "$WORK/app/"
+  ok "course app in ~/lab/work/app"
+}
+
+need_portal_war() {   # need_portal_war [version]: build ~/lab/work/app/portal/target/portal.war if it isn't there
+  local v=${1:-1.0} war="$WORK/app/portal/target/portal.war"
+  need_app
+  if [ -f "$war" ] && unzip -p "$war" WEB-INF/classes/portal.properties 2>/dev/null | grep -qx "version=$v"; then
+    ok "portal.war $v already built"; return 0
+  fi
+  ( cd "$WORK/app/portal" && mvn -o -q package -Drevision="$v" ) >/dev/null || fail "the portal did not build: run 'mvn -o package' in ~/lab/work/app/portal to see why"
+  ok "portal.war $v built (Maven, offline)"
+}
+
+tomcat_wait() {   # wait until Tomcat answers on port 8080
+  for _ in $(seq 60); do curl -s -o /dev/null http://localhost:8080/ && return 0; sleep 1; done
+  fail "Tomcat did not answer on port 8080 within 60 s: see 'sudo journalctl -u tomcat -n 50'"
+}
+
+tomcat_fresh() {  # /opt/tomcat/conf back as installed, the portal deployed as /portal, Tomcat running
+  local tgz
+  tgz=$(ls "$DIST"/apache-tomcat-11.*.tar.gz 2>/dev/null | head -1)
+  [ -n "$tgz" ] || fail "the Tomcat tarball is missing from $DIST"
+  sudo systemctl stop tomcat
+  save_copy "$TOMCAT/conf"
+  local tmp; tmp=$(mktemp -d)
+  tar -xzf "$tgz" -C "$tmp" --strip-components=1 --wildcards '*/conf/*'
+  find "$TOMCAT/conf" -mindepth 1 -delete 2>/dev/null || fail "could not clear /opt/tomcat/conf (your copy is saved): ask your instructor"
+  cp -r "$tmp/conf/." "$TOMCAT/conf/"
+  rm -rf "$tmp"
+  ok "Tomcat configuration as installed (your old one is saved)"
+  tomcat_deploy_portal
+  sudo systemctl start tomcat
+  tomcat_wait
+  ok "Tomcat running, portal at http://localhost:8080/portal/"
+}
+
+tomcat_deploy_portal() {   # copy the built WAR to /opt/tomcat/webapps/portal.war
+  need_portal_war "${1:-1.0}"
+  cp "$WORK/app/portal/target/portal.war" "$TOMCAT/webapps/portal.war"
+  ok "portal.war deployed"
+}
+
+tomcat_jdbc_driver() {   # the PostgreSQL JDBC driver in Tomcat's lib/ (M05 onwards)
+  local jar
+  jar=$(ls "$DIST"/jdbc/postgresql-*.jar 2>/dev/null | head -1)
+  [ -n "$jar" ] || fail "the PostgreSQL JDBC driver is missing from $DIST/jdbc"
+  cp -n "$jar" "$TOMCAT/lib/"
+  ok "JDBC driver $(basename "$jar") in /opt/tomcat/lib"
+}
+
+db_password() {   # the lab database password: made once per VM, kept in ~/.config/lab (mode 600)
+  if [ ! -s "$DB_ENV" ]; then
+    mkdir -p "$(dirname "$DB_ENV")"; ( umask 077; printf 'PORTAL_DB_PASSWORD=%s\n' "$(openssl rand -hex 12)" > "$DB_ENV" )
+  fi
+  sed -n 's/^PORTAL_DB_PASSWORD=//p' "$DB_ENV"
+}
+
+need_db() {   # PostgreSQL 16 container 'portal-db' on localhost:5432, volume portal-data, the portal's tables loaded
+  local pw; pw=$(db_password)
+  if ! podman container exists portal-db; then
+    podman run -d --name portal-db -p 127.0.0.1:5432:5432 -v portal-data:/var/lib/postgresql/data \
+      -e POSTGRES_USER=portal -e POSTGRES_DB=portal -e POSTGRES_PASSWORD="$pw" docker.io/library/postgres:16 >/dev/null
+  else
+    podman start portal-db >/dev/null
+  fi
+  for _ in $(seq 60); do podman exec portal-db pg_isready -q -U portal -d portal 2>/dev/null && break; sleep 1; done
+  podman exec portal-db pg_isready -q -U portal -d portal || fail "PostgreSQL did not start: see 'podman logs portal-db'"
+  if ! podman exec portal-db psql -tAq -U portal -d portal -c 'SELECT 1 FROM accounts LIMIT 1' >/dev/null 2>&1; then
+    need_app
+    podman exec -i portal-db psql -q -U portal -d portal < "$WORK/app/portal/sql/schema.sql" >/dev/null 2>&1 \
+      || fail "could not load the portal's tables"
+  fi
+  ok "database portal-db running (localhost:5432, user portal, password in ~/.config/lab/portal-db.env)"
+}
+
+need_cluster() {   # the kind cluster 'lab' (Day 5 only: Days 1-4 don't need it and save the memory)
+  if kind get clusters 2>/dev/null | grep -qx lab; then ok "kind cluster lab"; return 0; fi
+  say "no kind cluster yet: creating it (about 2 minutes)"
+  lab cluster || fail "the kind cluster could not be created: run 'lab cluster' to see why"
+}
+
+done_msg() { printf '  Done: you are at the start of %s.\n' "${1:-this module}"; }
