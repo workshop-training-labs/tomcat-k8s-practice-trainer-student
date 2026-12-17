@@ -1,0 +1,3 @@
+# The network of the stack; other units call it bank.network
+[Network]
+NetworkName=bank

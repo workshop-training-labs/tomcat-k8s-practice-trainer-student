@@ -1,0 +1,17 @@
+[Unit]
+Description=The bank's database
+
+[Container]
+Image=docker.io/library/postgres:16
+ContainerName=bank-db
+Network=bank.network
+Volume=bank-data.volume:/var/lib/postgresql/data
+Volume=%h/lab/work/m15/init:/docker-entrypoint-initdb.d:ro,Z
+Environment=POSTGRES_USER=portal POSTGRES_DB=portal
+Secret=portal-db-password,type=env,target=POSTGRES_PASSWORD
+HealthCmd=pg_isready -h 127.0.0.1 -U portal
+HealthInterval=3s
+Notify=healthy
+
+[Service]
+Restart=always

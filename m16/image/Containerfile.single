@@ -1,0 +1,12 @@
+# Builds and runs the portal in one image
+FROM localhost:5001/base/tomcat:11.0.30
+USER 0
+COPY maven /opt/maven
+COPY m2 /root/.m2/repository
+COPY src /src
+RUN cd /src && /opt/maven/bin/mvn -o -q package -Drevision=1.0 \
+ && mkdir /opt/tomcat/webapps/portal && cd /opt/tomcat/webapps/portal && jar -xf /src/target/portal.war
+COPY postgresql.jar /opt/tomcat/lib/
+COPY portal-pool.xml entrypoint.sh /opt/portal/
+ENV PORTAL_ENV=dev
+ENTRYPOINT ["/opt/portal/entrypoint.sh"]

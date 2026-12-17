@@ -1,0 +1,21 @@
+[Unit]
+Description=The bank's portal
+Requires=bank-db.service
+After=bank-db.service
+
+[Container]
+Image=localhost:5001/portal/portal:1.0
+ContainerName=bank-portal
+Network=bank.network
+PublishPort=8091:8080
+Environment=PORTAL_ENV=production
+Environment=PORTAL_DB_URL=jdbc:postgresql://bank-db:5432/portal
+Secret=portal-db-password,type=env,target=PORTAL_DB_PASSWORD
+PodmanArgs=--memory 512m
+Notify=healthy
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
