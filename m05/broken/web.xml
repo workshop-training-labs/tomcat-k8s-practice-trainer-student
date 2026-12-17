@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The portal's deployment descriptor (Jakarta EE 11, Servlet 6.1).
+     Servlets are found by their @WebServlet annotations; this file holds what the labs change:
+     error pages (M02), login and roles (M05), the JNDI pool reference (M07), sessions (M08). -->
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
+         version="6.1">
+
+  <display-name>Larkfield portal</display-name>
+
+  <!-- Sessions may be copied between Tomcats (M08): everything the portal keeps in a session is Serializable -->
+  <distributable/>
+
+  <session-config>
+    <session-timeout>30</session-timeout>
+    <cookie-config>
+      <http-only>true</http-only>
+    </cookie-config>
+    <tracking-mode>COOKIE</tracking-mode>   <!-- never put the session number into an address -->
+  </session-config>
+
+  <!-- The connection pool jdbc/portal is defined in the context descriptor (context.xml, M07), not here:
+       the portal looks it up and falls back when it isn't there (Db.java). -->
+
+  <!-- Who may see what (M05): /account is for signed-in customers -->
+  <security-constraint>
+    <web-resource-collection>
+      <web-resource-name>Accounts</web-resource-name>
+      <url-pattern>/accounts</url-pattern>
+    </web-resource-collection>
+    <auth-constraint><role-name>customer</role-name></auth-constraint>
+  </security-constraint>
+  <security-role><role-name>customer</role-name></security-role>
+  <login-config>
+    <auth-method>FORM</auth-method>
+    <form-login-config>
+      <form-login-page>/login.html</form-login-page>
+      <form-error-page>/login-failed.html</form-error-page>
+    </form-login-config>
+  </login-config>
+
+  <!-- Headers that tell the browser what it must not do -->
+  <filter>
+    <filter-name>headers</filter-name>
+    <filter-class>org.apache.catalina.filters.HttpHeaderSecurityFilter</filter-class>
+    <init-param><param-name>antiClickJackingOption</param-name><param-value>DENY</param-value></init-param>
+  </filter>
+  <filter-mapping><filter-name>headers</filter-name><url-pattern>/*</url-pattern></filter-mapping>
+
+  <!-- A form may be sent only from a page that this portal made for this session -->
+  <filter>
+    <filter-name>csrf</filter-name>
+    <filter-class>org.apache.catalina.filters.CsrfPreventionFilter</filter-class>
+    <init-param><param-name>entryPoints</param-name><param-value>/contact</param-value></init-param>
+  </filter>
+  <filter-mapping><filter-name>csrf</filter-name><url-pattern>/contact</url-pattern></filter-mapping>
+
+</web-app>

@@ -30,6 +30,7 @@ mkdir -p ~/lab/work && cp -rn ~/lab/course/m01 ~/lab/work/ && cd ~/lab/work/m01
 ```bash
 sudo systemctl start tomcat
 systemctl is-active tomcat
+until curl -s -o /dev/null http://localhost:8080/; do sleep 1; done
 curl -sI http://localhost:8080/ | head -3
 ```
 
@@ -41,7 +42,7 @@ HTTP/1.1 200
 Content-Type: text/html;charset=UTF-8
 ```
 
-If `curl` prints nothing, Tomcat is still starting: run it again after a second.
+`active` comes at once, but Tomcat needs a second or two before it answers. The `until` line waits for that.
 
 **1.2 Which versions are these?**
 

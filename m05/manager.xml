@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Manager, only for this server and the admin network. ADMIN_NETWORK is replaced in the guide -->
+<Context antiResourceLocking="false" privileged="true" ignoreAnnotations="true">
+  <CookieProcessor className="org.apache.tomcat.util.http.Rfc6265CookieProcessor" sameSiteCookies="strict" />
+  <Valve className="org.apache.catalina.valves.RemoteCIDRValve" allow="127.0.0.0/8,::1/128,ADMIN_NETWORK" />
+</Context>

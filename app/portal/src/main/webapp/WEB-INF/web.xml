@@ -17,6 +17,7 @@
     <cookie-config>
       <http-only>true</http-only>
     </cookie-config>
+    <tracking-mode>COOKIE</tracking-mode>   <!-- never put the session number into an address -->
   </session-config>
 
   <!-- The connection pool jdbc/portal is defined in the context descriptor (context.xml, M07), not here:

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- /portal with a connection pool, found by the portal under the name jdbc/portal -->
+<Context docBase="/opt/apps/portal.war">
+  <Parameter name="portal.env" value="production" override="false" />
+  <Parameter name="portal.db.url" value="jdbc:postgresql://localhost:5432/portal" override="false" />
+  <Parameter name="portal.db.password" value="${portal.db.password}" override="false" />
+
+  <!-- The pool: connections are opened once and lent out -->
+  <Resource name="jdbc/Portal" auth="Container" type="javax.sql.DataSource"
+            driverClassName="org.postgresql.Driver" url="jdbc:postgresql://localhost:5432/portal"
+            username="portal" password="${portal.db.pasword}"
+            maxTotal="2" maxIdle="2" minIdle="1" maxWaitMillis="5"
+            validationQuery="SELECT 1" testOnBorrow="true"
+            removeAbandonedOnBorrow="true" removeAbandonedTimeout="60" logAbandoned="true" />
+</Context>
