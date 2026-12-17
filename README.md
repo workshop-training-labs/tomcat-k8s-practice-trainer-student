@@ -13,6 +13,8 @@ Student guides and lab files for the 5-day course. On your lab VM they are in `~
 | [M3 · Deployment, the Manager app and the move to Jakarta](m03/README.md) | LB-103 | build and deploy the portal, migrate an old one, run two versions |
 | [M4 · Virtual hosts, reverse proxy and TLS](m04/README.md) | LB-104 | two sites, nginx in front, HTTPS |
 
+Slides as PDF: [M1](slides/m01-slides.pdf) · [M2](slides/m02-slides.pdf) · [M3](slides/m03-slides.pdf) · [M4](slides/m04-slides.pdf)
+
 The guides for Days 2 to 5 are added here before each day.
 
 ## How the guides work
