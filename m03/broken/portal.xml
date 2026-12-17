@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Context docBase="/opt/apps/portal-1.0.war">
+  <Parameter name="portal.env" value="production" override="false" />
+</Context>
