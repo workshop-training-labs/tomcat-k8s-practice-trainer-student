@@ -83,11 +83,11 @@ kubectl get pods -l app=portal -o jsonpath='{range .items[*]}{.status.podIP}{"\n
 **2.2 Names.** The network has a DNS server, as in Module 13:
 
 ```bash
-kubectl exec deployment/portal -- curl -s http://portal/portal/health/live
-kubectl exec deployment/portal -- curl -s http://portal.bank-dev/portal/api/info | jq -r .environment
+kubectl exec deployment/portal -- curl -s --retry 5 --retry-connrefused http://portal/portal/health/live
+kubectl exec deployment/portal -- curl -s --retry 5 --retry-connrefused http://portal.bank-dev/portal/api/info | jq -r .environment
 ```
 
-**Expected:** `live`, then `dev`. `portal` is the one in your own namespace, `portal.bank-dev` the one next door. That this works may surprise you: namespaces separate names, not networks. For a wall, you need a `NetworkPolicy`.
+**Expected:** `live`, then `dev`. The retries are there because a new service needs a second or two until every node knows it. `portal` is the one in your own namespace, `portal.bank-dev` the one next door. That this works may surprise you: namespaces separate names, not networks. For a wall, you need a `NetworkPolicy`.
 
 **2.3 A pod that isn't ready gets no requests.**
 
