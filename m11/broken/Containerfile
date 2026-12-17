@@ -1,0 +1,11 @@
+FROM localhost/oracle-jdk:25
+RUN java -Xshare:dump
+USER 10001
+ADD apache-tomcat.tar.gz /opt/
+RUN mv /opt/apache-tomcat-11* /opt/tomcat \
+ && rm -rf /opt/tomcat/webapps/* \
+ && useradd -M -u 10001 -g 0 tomcat \
+ && chmod -R g=u /opt/tomcat && chgrp -R 0 /opt/tomcat
+COPY portal.war /opt/tomcat/webapps/portal.war
+EXPOSE 8080
+CMD ["/opt/tomcat/bin/catalina.sh", "start"]

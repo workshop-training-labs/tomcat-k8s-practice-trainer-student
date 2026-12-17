@@ -1,0 +1,15 @@
+# The company's Tomcat: every application starts from this image
+FROM localhost/oracle-jdk:25
+ADD apache-tomcat.tar.gz /opt/
+RUN mv /opt/apache-tomcat-11* /opt/tomcat \
+ && rm -rf /opt/tomcat/webapps/* /opt/tomcat/bin/*.bat \
+ && mkdir -p /opt/tomcat/conf/Catalina/localhost \
+ && useradd -M -u 10001 -g 0 tomcat \
+ && chgrp -R 0 /opt/tomcat && chmod -R g=u /opt/tomcat
+COPY server.xml logging.properties /opt/tomcat/conf/
+ENV CATALINA_HOME=/opt/tomcat \
+    CATALINA_OPTS="-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -Dorg.apache.tomcat.util.digester.PROPERTY_SOURCE=org.apache.tomcat.util.digester.EnvironmentPropertySource"
+WORKDIR /opt/tomcat
+USER 10001
+EXPOSE 8080
+CMD ["/opt/tomcat/bin/catalina.sh", "run"]

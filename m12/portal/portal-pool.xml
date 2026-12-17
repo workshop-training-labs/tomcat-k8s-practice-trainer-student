@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ${...} comes from the container's environment -->
+<Context>
+  <Resource name="jdbc/portal" auth="Container" type="javax.sql.DataSource"
+            driverClassName="org.postgresql.Driver" url="${PORTAL_DB_URL}"
+            username="${PORTAL_DB_USER:-portal}" password="${PORTAL_DB_PASSWORD}"
+            maxTotal="${PORTAL_DB_POOL:-10}" maxIdle="10" minIdle="2" maxWaitMillis="5000"
+            validationQuery="SELECT 1" testOnBorrow="true" />
+</Context>

@@ -135,4 +135,26 @@ need_cluster() {   # the kind cluster 'lab' (Day 5 only: Days 1-4 don't need it 
   lab cluster || fail "the kind cluster could not be created: run 'lab cluster' to see why"
 }
 
+containers_gone() {   # containers_gone <name>...: remove containers left over from an earlier try (never portal-db)
+  local c
+  for c in "$@"; do podman container exists "$c" && { podman rm -f -t 0 "$c" >/dev/null; say "removed the old container $c"; }; done
+  return 0
+}
+
+servers_stopped() {   # the Tomcat service and the proxies of Days 1-2 stopped: the containers need their ports
+  systemctl --user stop 'tomcat@*' 2>/dev/null || true
+  sudo systemctl stop tomcat; sudo systemctl stop httpd; sudo systemctl stop nginx
+  ok "the servers of Days 1 and 2 are stopped"
+}
+
+need_registry() {   # the private registry on localhost:5001 (volume registry-data), and Podman told that it has no HTTPS
+  mkdir -p "$HOME/.config/containers/registries.conf.d"
+  printf '[[registry]]\nlocation = "localhost:5001"\ninsecure = true\n' > "$HOME/.config/containers/registries.conf.d/lab.conf"
+  podman container exists registry && podman start registry >/dev/null \
+    || podman run -d --name registry -p 127.0.0.1:5001:5000 -v registry-data:/var/lib/registry docker.io/library/registry:2 >/dev/null
+  for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:5001/v2/ && break; sleep 0.5; done
+  curl -sf -o /dev/null http://localhost:5001/v2/ || fail "the registry did not start: see 'podman logs registry'"
+  ok "private registry on localhost:5001"
+}
+
 done_msg() { printf '  Done: you are at the start of %s.\n' "${1:-this module}"; }
