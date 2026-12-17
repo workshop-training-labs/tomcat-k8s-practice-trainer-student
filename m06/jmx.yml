@@ -1,0 +1,13 @@
+# What the JMX exporter publishes on port 9404 (the JVM's own numbers are always included)
+lowercaseOutputName: true
+rules:
+  - pattern: 'Catalina<type=ThreadPool, name="(.+)"><>(currentThreadsBusy|currentThreadCount|maxThreads|connectionCount)'
+    name: tomcat_threadpool_$2
+    labels: { connector: "$1" }
+  - pattern: 'Catalina<type=GlobalRequestProcessor, name="(.+)"><>(requestCount|errorCount|processingTime)'
+    name: tomcat_$2_total
+    type: COUNTER
+    labels: { connector: "$1" }
+  - pattern: 'Catalina<type=Manager, host=(.+), context=(.+)><>(activeSessions)'
+    name: tomcat_sessions_active
+    labels: { context: "$2" }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- As it is today: the portal opens a new database connection for every page -->
+<Context docBase="/opt/apps/portal.war">
+  <Parameter name="portal.env" value="production" override="false" />
+  <Parameter name="portal.db.url" value="jdbc:postgresql://localhost:5432/portal" override="false" />
+  <Parameter name="portal.db.password" value="${portal.db.password}" override="false" />
+</Context>

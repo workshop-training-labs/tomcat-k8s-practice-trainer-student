@@ -19,11 +19,11 @@ public class ContactServlet extends HttpServlet {
         Portal.countVisit(req);
         PrintWriter out = Portal.page(req, resp, "Contact us");
         out.printf("""
-            <form method="post" action="%s/contact">
+            <form method="post" action="%s">
             <label>Your name <input name="name" required maxlength="80"></label>
             <label>Message <textarea name="message" required maxlength="1000"></textarea></label>
             <button>Send to my branch</button></form>
-            """, req.getContextPath());
+            """, Portal.esc(resp.encodeURL(req.getContextPath() + "/contact")));   // encodeURL lets Tomcat's CSRF filter add its token (M05)
         Portal.end(req, out);
     }
 

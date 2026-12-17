@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One of the two portal servers. ${...} comes from the node's own conf/catalina.properties, so both nodes use this same file -->
+<Server port="-1">
+  <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+  <Service name="Catalina">
+    <Connector port="${node.http}" protocol="HTTP/1.1" address="127.0.0.1" />
+
+    <!-- jvmRoute is added to every session number (....node1), so the balancer knows where it belongs -->
+    <Engine name="Catalina" defaultHost="localhost" jvmRoute="${jvmRoute}">
+
+      <!-- off while testing
+      <Cluster className="org.apache.catalina.ha.tcp.SimpleTcpCluster" channelSendOptions="6">
+        <Manager className="org.apache.catalina.ha.session.DeltaManager" expireSessionsOnShutdown="false" />
+        <Channel className="org.apache.catalina.tribes.group.GroupChannel">
+          <Membership className="org.apache.catalina.tribes.membership.StaticMembershipService">
+            <LocalMember className="org.apache.catalina.tribes.membership.StaticMember"
+                         host="127.0.0.1" port="${node.cluster}" uniqueId="${node.id}" />
+            <Member className="org.apache.catalina.tribes.membership.StaticMember"
+                    host="127.0.0.1" port="${peer.cluster}" uniqueId="${peer.id}" />
+          </Membership>
+          <Receiver className="org.apache.catalina.tribes.transport.nio.NioReceiver"
+                    address="127.0.0.1" port="${node.cluster}" autoBind="0" />
+          <Sender className="org.apache.catalina.tribes.transport.ReplicationTransmitter">
+            <Transport className="org.apache.catalina.tribes.transport.nio.PooledParallelSender" />
+          </Sender>
+          <Interceptor className="org.apache.catalina.tribes.group.interceptors.TcpFailureDetector" />
+        </Channel>
+        <Valve className="org.apache.catalina.ha.tcp.ReplicationValve" filter="" />
+        <Valve className="org.apache.catalina.ha.session.JvmRouteBinderValve" />
+        <ClusterListener className="org.apache.catalina.ha.session.ClusterSessionListener" />
+      </Cluster> -->
+
+      <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false">
+        <Valve className="org.apache.catalina.valves.RemoteIpValve" protocolHeader="X-Forwarded-Proto" />
+      </Host>
+    </Engine>
+  </Service>
+</Server>

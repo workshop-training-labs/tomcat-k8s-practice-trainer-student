@@ -1,0 +1,14 @@
+[Unit]
+Description=Portal server %i
+
+[Service]
+Environment=JAVA_HOME=/usr/lib/jvm/jdk-25-oracle-x64
+Environment=CATALINA_HOME=/opt/tomcat
+Environment=CATALINA_BASE=%h/lab/work/m08/%i
+ExecStart=/opt/tomcat/bin/catalina.sh run
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- /portal with a login. The password comes from conf/catalina.properties, not from this file -->
+<Context docBase="/opt/apps/portal.war">
+  <Parameter name="portal.env" value="production" override="false" />
+  <Parameter name="portal.db.url" value="jdbc:postgresql://localhost:5432/portal" override="false" />
+  <Parameter name="portal.db.password" value="${portal.db.password}" override="false" />
+
+  <!-- The browser sends the session cookie only with requests that start on our own pages -->
+  <CookieProcessor sameSiteCookies="strict" />
+
+  <!-- The connection the login uses -->
+  <Resource name="jdbc/users" auth="Container" type="javax.sql.DataSource"
+            driverClassName="org.postgresql.Driver" url="jdbc:postgresql://localhost:5432/portal"
+            username="portal" password="${portal.db.password}" maxTotal="5" />
+
+  <!-- Five wrong passwords lock the user name for five minutes -->
+  <Realm className="org.apache.catalina.realm.LockOutRealm" failureCount="5" lockOutTime="300">
+    <Realm className="org.apache.catalina.realm.DataSourceRealm" dataSourceName="jdbc/users" localDataSource="true"
+           userTable="users" userNameCol="user_name" userCredCol="user_pass"
+           userRoleTable="user_role" roleNameCol="role_name">
+      <CredentialHandler className="org.apache.catalina.realm.MessageDigestCredentialHandler" algorithm="SHA-512" />
+    </Realm>
+  </Realm>
+</Context>

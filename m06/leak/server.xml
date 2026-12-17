@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A small Tomcat of your own on port 8280, for the memory exercise -->
+<Server port="-1">
+  <Service name="Catalina">
+    <Connector port="8280" protocol="HTTP/1.1" address="127.0.0.1" />
+    <Engine name="Catalina" defaultHost="localhost">
+      <Host name="localhost" appBase="webapps" />
+    </Engine>
+  </Service>
+</Server>

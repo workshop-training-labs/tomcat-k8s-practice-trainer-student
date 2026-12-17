@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Server port="8005" shutdown="SHUTDOWN">
+  <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+  <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+  <Listener className="org.apache.catalina.mbeans.GlobalResourcesLifecycleListener" />
+  <GlobalNamingResources>
+    <Resource name="UserDatabase" auth="Container" type="org.apache.catalina.UserDatabase"
+              factory="org.apache.catalina.users.MemoryUserDatabaseFactory" pathname="conf/tomcat-users.xml" />
+  </GlobalNamingResources>
+
+  <Service name="Catalina">
+    <!-- Visitors: only 10 threads, so that a hang is easy to produce -->
+    <Connector port="8080" protocol="HTTP/1.1" connectionTimeout="20000" maxThreads="10" />
+
+    <!-- Operations: own port, own threads, this server only. It answers when 8080 can't -->
+    <Connector port="8081" protocol="HTTP/1.1" maxThreads="5" />
+
+    <Engine name="Catalina" defaultHost="localhost">
+      <Realm className="org.apache.catalina.realm.LockOutRealm">
+        <Realm className="org.apache.catalina.realm.UserDatabaseRealm" resourceName="UserDatabase" />
+      </Realm>
+      <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="true">
+        <!-- %{ms}T = time taken in milliseconds, %I = the thread that did the work -->
+        <Valve className="org.apache.catalina.valves.AccessLogValve" directory="logs" buffered="false"
+               prefix="localhost_access_log" suffix=".txt" pattern="%h %u %t &quot;%r&quot; %s %b %{ms}T %I" />
+      </Host>
+    </Engine>
+  </Service>
+</Server>

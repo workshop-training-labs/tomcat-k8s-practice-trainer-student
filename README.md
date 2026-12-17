@@ -15,7 +15,18 @@ Student guides and lab files for the 5-day course. On your lab VM they are in `~
 
 Slides as PDF: [M1](slides/m01-slides.pdf) · [M2](slides/m02-slides.pdf) · [M3](slides/m03-slides.pdf) · [M4](slides/m04-slides.pdf)
 
-The guides for Days 2 to 5 are added here before each day.
+## Day 2: Ready for production
+
+| Module | Ticket | You do |
+|---|---|---|
+| [M5 · Security hardening](m05/README.md) | LB-105 | a login from the database, protected forms, the Manager only for admins, an audit |
+| [M6 · Logging, monitoring and troubleshooting](m06/README.md) | LB-106 | response times, Prometheus, thread dumps, a memory leak |
+| [M7 · Performance tuning and load testing](m07/README.md) | LB-107 | JMeter before and after a connection pool |
+| [M8 · High availability and production readiness](m08/README.md) | LB-108 | two Tomcats behind a balancer, failover, restarts without errors |
+
+Slides as PDF: [M5](slides/m05-slides.pdf) · [M6](slides/m06-slides.pdf) · [M7](slides/m07-slides.pdf) · [M8](slides/m08-slides.pdf)
+
+The guides for Days 3 to 5 are added here before each day.
 
 ## How the guides work
 
