@@ -219,10 +219,12 @@ The branch team has moved three jobs into containers. None of them works:
 
 ```bash
 ./broken/start.sh
-sleep 2
+timeout 15 podman wait report batch > /dev/null
 podman ps -a --format '{{.Names}}: {{.Status}}' | grep -E 'branch-web|report|batch'
 ./check.sh
 ```
+
+`podman wait` waits until the two jobs have ended, 15 seconds at most.
 
 Find out why, correct `broken/start.sh`, and run it again. Done when `./check.sh` reports no open points. Keep a memory limit on `report`: the server belongs to others too.
 
