@@ -1,0 +1,18 @@
+# The test environment: its address
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: portal
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: dev.portal.localhost
+      http:
+        paths:
+          - path: /portal
+            pathType: Prefix
+            backend:
+              service:
+                name: portal
+                port:
+                  number: 80
