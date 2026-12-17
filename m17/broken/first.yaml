@@ -1,0 +1,21 @@
+# Somebody's first deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: first
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: first
+  template:
+    metadata:
+      labels:
+        app: frist
+    spec:
+      containers:
+        - name: nginx
+          image: docker.io/library/nginx:stabel
+          resources:
+            requests:
+              memory: 64Gi

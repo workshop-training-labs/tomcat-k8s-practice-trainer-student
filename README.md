@@ -48,7 +48,16 @@ Slides as PDF: [M9](slides/m09-slides.pdf) · [M10](slides/m10-slides.pdf) · [M
 
 Slides as PDF: [M13](slides/m13-slides.pdf) · [M14](slides/m14-slides.pdf) · [M15](slides/m15-slides.pdf) · [M16](slides/m16-slides.pdf)
 
-The guides for Day 5 are added here before the day.
+## Day 5: Go live on Kubernetes
+
+| Module | Ticket | You do |
+|---|---|---|
+| [M17 · Kubernetes architecture and the kind cluster](m17/README.md) | LB-117 | create a cluster, find its parts, watch it repair itself |
+| [M18 · Workloads: Deployments, rolling updates, probes](m18/README.md) | LB-118 | a portal that restarts itself, and a release without an error |
+| [M19 · Services, Ingress, ConfigMaps and Secrets](m19/README.md) | LB-119 | test and production side by side, no password in any file |
+| [M20 · Storage, autoscaling and the troubleshooting clinic](m20/README.md) | LB-120 | a disk, a wave, three calls, and the go-live |
+
+Slides as PDF: [M17](slides/m17-slides.pdf) · [M18](slides/m18-slides.pdf) · [M19](slides/m19-slides.pdf) · [M20](slides/m20-slides.pdf)
 
 ## How the guides work
 

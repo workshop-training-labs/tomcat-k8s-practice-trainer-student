@@ -1,0 +1,49 @@
+# The database as a StatefulSet: a fixed name and its own disk
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:16
+          env:
+            - {name: POSTGRES_USER, value: portal}
+            - {name: POSTGRES_DB, value: portal}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: portal-db
+                  key: PORTAL_DB_PASSWORD
+          readinessProbe:
+            exec: {command: [pg_isready, -q, -h, 127.0.0.1, -U, portal]}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+      volumes:
+        - name: init
+          configMap:
+            name: db-init
+  volumeClaimTemplates:          # "I need 1 GB"; the cluster finds a disk
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi

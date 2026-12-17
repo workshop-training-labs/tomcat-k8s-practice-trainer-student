@@ -1,0 +1,9 @@
+# The test environment: everything that differs, and nothing secret
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: portal-config
+data:
+  PORTAL_ENV: dev
+  PORTAL_DB_URL: jdbc:postgresql://db:5432/portal
+  PORTAL_DB_POOL: "5"

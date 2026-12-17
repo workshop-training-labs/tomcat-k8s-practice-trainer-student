@@ -1,0 +1,78 @@
+# The portal: the same file for every environment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxSurge: 1          # one more than needed while a release runs
+      maxUnavailable: 0    # and never one less
+  selector:
+    matchLabels:
+      app: portal
+  template:
+    metadata:
+      labels:
+        app: portal
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: portal
+          image: localhost:5001/portal/portal:1.1-slim
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: portal-config
+          env:
+            - name: PORTAL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: portal-db
+                  key: PORTAL_DB_PASSWORD
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}    # reserved for the scheduler
+            limits: {cpu: "1", memory: 512Mi}       # the most it gets
+          startupProbe:                # has it started? until then, the others wait
+            httpGet: {path: /portal/health/live, port: 8080}
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:               # is it alive? if not: restart
+            httpGet: {path: /portal/health/live, port: 8080}
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:              # can it work? if not: no requests
+            httpGet: {path: /portal/health/ready, port: 8080}
+            periodSeconds: 3
+            timeoutSeconds: 2
+          lifecycle:
+            preStop:                   # before it stops: let the last requests arrive
+              sleep: {seconds: 5}
+          securityContext:             # as in Module 16
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: temp, mountPath: /opt/tomcat/temp}
+            - {name: work, mountPath: /opt/tomcat/work}
+            - {name: context, mountPath: /opt/tomcat/conf/Catalina/localhost}
+      volumes:
+        - {name: temp, emptyDir: {}}
+        - {name: work, emptyDir: {}}
+        - {name: context, emptyDir: {}}
+---
+# One address for all portal pods (Module 19)
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal
+spec:
+  selector:
+    app: portal
+  ports:
+    - port: 80
+      targetPort: 8080

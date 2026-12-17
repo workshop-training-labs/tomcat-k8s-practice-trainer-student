@@ -209,4 +209,65 @@ need_trivy_db() {   # Trivy's two databases (about 3.4 GB); already on the VM, d
   ok "Trivy databases"
 }
 
+need_slim_images() {   # need_slim_images <version>...: the images portal:<version>-slim of Module 16
+  local reg=localhost:5001 v tmp=""
+  for v in "$@"; do
+    if podman image exists $reg/portal/portal:$v-slim; then ok "image portal/portal:$v-slim"; continue; fi
+    if [ -z "$tmp" ]; then
+      need_portal_image
+      tmp=$(mktemp -d); cp -r "$COURSE"/m16/image/. "$tmp/"; mkdir -p "$tmp/src"
+      cp -r "$(dirname "$(dirname "$(readlink -f "$(command -v mvn)")")")" "$tmp/maven"; cp -r "$HOME/.m2/repository" "$tmp/m2"
+      cp -r "$COURSE/app/portal/pom.xml" "$COURSE/app/portal/src" "$tmp/src/"
+      cp "$DIST"/jdbc/postgresql-*.jar "$tmp/postgresql.jar"; cp "$COURSE"/m12/portal/{portal-pool.xml,entrypoint.sh} "$tmp/"
+    fi
+    say "building portal:$v-slim (about 20 seconds)"
+    sed "s/-Drevision=1.0/-Drevision=$v/" "$COURSE/m16/image/Containerfile" > "$tmp/Containerfile"
+    podman build -q --format docker -t $reg/portal/portal:$v-slim "$tmp" >/dev/null 2>&1 || fail "portal:$v-slim did not build: ask your instructor"
+    ok "image portal/portal:$v-slim built"
+  done
+  [ -z "$tmp" ] || rm -rf "$tmp"
+}
+
+in_cluster() {   # in_cluster <image>...: load images into the kind nodes, only those that are missing there
+  local i node miss=() tar
+  for i in "$@"; do
+    for node in lab-worker lab-worker2; do
+      podman exec "$node" crictl inspecti "$i" >/dev/null 2>&1 || { miss+=("$i"); break; }
+    done
+  done
+  if [ ${#miss[@]} -gt 0 ]; then
+    say "loading ${#miss[@]} image(s) into the cluster (about half a minute)"
+    tar=$(mktemp --suffix=.tar)
+    podman save -q -m -o "$tar" "${miss[@]}" && kind load image-archive "$tar" --name lab >/dev/null 2>&1 || fail "the images could not be loaded: run 'lab cluster' and try again"
+    rm -f "$tar"
+  fi
+  ok "images in the cluster"
+}
+
+not_in_cluster() {   # not_in_cluster <image>: take an image out of the kind nodes again (a lab step loads it)
+  local node; for node in lab-control-plane lab-worker lab-worker2; do podman exec "$node" crictl rmi "$1" >/dev/null 2>&1 || true; done
+}
+
+namespace_fresh() {   # namespace_fresh <name>...: empty namespaces; the first one becomes the default of kubectl
+  local n
+  for n in "$@"; do kubectl delete namespace "$n" --ignore-not-found --wait=false >/dev/null 2>&1; done
+  for n in "$@"; do
+    kubectl -n "$n" delete pod --all --grace-period=0 --force >/dev/null 2>&1 || true
+    kubectl wait --for=delete "namespace/$n" --timeout=120s >/dev/null 2>&1 || true
+    kubectl create namespace "$n" >/dev/null || fail "namespace $n could not be created: wait a minute and try again"
+  done
+  kubectl config set-context --current --namespace="$1" >/dev/null
+  ok "empty namespace(s): $*"
+}
+
+need_bank_prod() {   # namespace bank-prod as at the end of Module 19: database (no storage yet), portal, ingress
+  local f="$COURSE/m19"
+  db_password >/dev/null
+  kubectl -n bank-prod create secret generic portal-db --from-env-file="$DB_ENV" >/dev/null
+  kubectl -n bank-prod create configmap db-init --from-file="$COURSE/app/portal/sql/schema.sql" >/dev/null
+  kubectl -n bank-prod apply -f "$f/db.yaml" -f "$f/prod/config.yaml" -f "$f/portal.yaml" -f "$f/prod/ingress.yaml" >/dev/null
+  kubectl -n bank-prod rollout status deploy/portal --timeout=180s >/dev/null || fail "the portal did not start: kubectl -n bank-prod get pods"
+  ok "the portal in namespace bank-prod, with its database"
+}
+
 done_msg() { printf '  Done: you are at the start of %s.\n' "${1:-this module}"; }
