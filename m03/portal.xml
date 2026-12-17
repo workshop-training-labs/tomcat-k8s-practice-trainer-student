@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- /portal: the WAR stays in /opt/apps, the settings stay here -->
+<Context docBase="/opt/apps/portal.war">
+  <Parameter name="portal.env" value="production" override="false" />
+</Context>

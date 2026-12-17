@@ -60,22 +60,34 @@ tomcat_wait() {   # wait until Tomcat answers on port 8080
   fail "Tomcat did not answer on port 8080 within 60 s: see 'sudo journalctl -u tomcat -n 50'"
 }
 
-tomcat_fresh() {  # /opt/tomcat/conf back as installed, the portal deployed as /portal, Tomcat running
+tomcat_reset() {  # /opt/tomcat/conf, setenv.sh and webapps back as installed, Tomcat running
   local tgz
   tgz=$(ls "$DIST"/apache-tomcat-11.*.tar.gz 2>/dev/null | head -1)
   [ -n "$tgz" ] || fail "the Tomcat tarball is missing from $DIST"
   sudo systemctl stop tomcat
   save_copy "$TOMCAT/conf"
+  save_copy "$TOMCAT/bin/setenv.sh"
   local tmp; tmp=$(mktemp -d)
-  tar -xzf "$tgz" -C "$tmp" --strip-components=1 --wildcards '*/conf/*'
-  find "$TOMCAT/conf" -mindepth 1 -delete 2>/dev/null || fail "could not clear /opt/tomcat/conf (your copy is saved): ask your instructor"
-  cp -r "$tmp/conf/." "$TOMCAT/conf/"
+  tar -xzf "$tgz" -C "$tmp" --strip-components=1
+  # files are rewritten in place: the folders keep their owner and group rights
+  find "$TOMCAT/conf" -type f -delete 2>/dev/null || fail "could not clear /opt/tomcat/conf (your copy is saved): ask your instructor"
+  cp -r --no-preserve=mode "$tmp/conf/." "$TOMCAT/conf/"
+  printf '# setenv.sh: JVM options for this Tomcat, read by catalina.sh at every start\n' > "$TOMCAT/bin/setenv.sh"
+  find "$TOMCAT/webapps" -mindepth 1 -delete 2>/dev/null || fail "could not clear /opt/tomcat/webapps: ask your instructor"
+  cp -r --no-preserve=mode "$tmp/webapps/." "$TOMCAT/webapps/"
   rm -rf "$tmp"
-  ok "Tomcat configuration as installed (your old one is saved)"
-  tomcat_deploy_portal
+  ok "Tomcat configuration and webapps as installed (your old configuration is saved)"
   sudo systemctl start tomcat
   tomcat_wait
-  ok "Tomcat running, portal at http://localhost:8080/portal/"
+  ok "Tomcat running at http://localhost:8080/"
+}
+
+tomcat_fresh() {  # tomcat_reset, plus the portal deployed as /portal
+  tomcat_reset
+  tomcat_deploy_portal
+  for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:8080/portal/health/live && break; sleep 1; done
+  curl -sf -o /dev/null http://localhost:8080/portal/health/live || fail "the portal did not start: see /opt/tomcat/logs"
+  ok "portal at http://localhost:8080/portal/"
 }
 
 tomcat_deploy_portal() {   # copy the built WAR to /opt/tomcat/webapps/portal.war

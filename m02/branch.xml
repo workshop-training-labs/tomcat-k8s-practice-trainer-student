@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Context descriptor: the file name (branch.xml) becomes the address (/branch) -->
+<Context docBase="/opt/apps/branch" />
