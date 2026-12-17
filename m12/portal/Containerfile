@@ -1,0 +1,8 @@
+FROM localhost:5001/base/tomcat:11.0.30
+COPY postgresql.jar /opt/tomcat/lib/
+COPY portal-pool.xml entrypoint.sh /opt/portal/
+COPY portal.war /opt/tomcat/webapps/portal.war
+ENV PORTAL_ENV=dev
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \
+  CMD curl -sf http://localhost:8080/portal/health/ready || exit 1
+ENTRYPOINT ["/opt/portal/entrypoint.sh"]

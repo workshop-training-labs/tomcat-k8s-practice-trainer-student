@@ -1,0 +1,2 @@
+FROM localhost:5001/base/tomcat:11.0.30
+COPY index.html /opt/tomcat/webapps/ROOT/index.html

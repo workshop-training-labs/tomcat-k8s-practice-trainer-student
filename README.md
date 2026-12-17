@@ -26,7 +26,18 @@ Slides as PDF: [M1](slides/m01-slides.pdf) · [M2](slides/m02-slides.pdf) · [M3
 
 Slides as PDF: [M5](slides/m05-slides.pdf) · [M6](slides/m06-slides.pdf) · [M7](slides/m07-slides.pdf) · [M8](slides/m08-slides.pdf)
 
-The guides for Days 3 to 5 are added here before each day.
+## Day 3: Put it in a box
+
+| Module | Ticket | You do |
+|---|---|---|
+| [M9 · Container fundamentals](m09/README.md) | LB-109 | find a container's process, follow its life, limit it |
+| [M10 · Images, layers and registries](m10/README.md) | LB-110 | a private registry, names that can be trusted, a clean disk |
+| [M11 · Containerfile best practices](m11/README.md) | LB-111 | a build that reuses its steps and doesn't run as root |
+| [M12 · Containerising Tomcat 11 applications](m12/README.md) | LB-112 | one portal image for test and production |
+
+Slides as PDF: [M9](slides/m09-slides.pdf) · [M10](slides/m10-slides.pdf) · [M11](slides/m11-slides.pdf) · [M12](slides/m12-slides.pdf)
+
+The guides for Days 4 and 5 are added here before each day.
 
 ## How the guides work
 

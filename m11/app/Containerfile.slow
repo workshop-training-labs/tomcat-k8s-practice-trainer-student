@@ -1,0 +1,8 @@
+FROM localhost/oracle-jdk:25
+COPY . /build
+ADD apache-tomcat.tar.gz /opt/
+RUN mv /opt/apache-tomcat-11* /opt/tomcat
+RUN java -Xshare:dump
+RUN cp /build/portal.war /opt/tomcat/webapps/portal.war
+RUN rm -rf /build
+CMD /opt/tomcat/bin/catalina.sh run
