@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The portal: the course app. Build:  mvn -q package        -> target/portal.war (version 1.0)
+                                          mvn -q package -Drevision=1.1   -> the same WAR, reporting version 1.1 -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>lab</groupId>
+  <artifactId>portal</artifactId>
+  <version>${revision}</version>
+  <packaging>war</packaging>
+  <name>portal</name>
+
+  <properties>
+    <revision>1.0</revision>
+    <maven.compiler.release>25</maven.compiler.release>   <!-- Oracle JDK 25 on the lab VM -->
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <!-- Tomcat 11 provides the Servlet 6.1 API: compile against it, don't put it in the WAR -->
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.1.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- The PostgreSQL driver goes in Tomcat's lib/ folder (M05, M07), not in the WAR -->
+  </dependencies>
+
+  <build>
+    <finalName>portal</finalName>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-war-plugin</artifactId>
+        <version>3.4.0</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>
